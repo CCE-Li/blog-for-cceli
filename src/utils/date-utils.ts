@@ -34,6 +34,6 @@ export function formatDateI18n(dateString: string): string {
 		ar: "ar-SA",
 	};
 
-	const locale = localeMap[lang] || "en-US";
+	const locale = localeMap[lang] || "zh-CN";
 	return date.toLocaleDateString(locale, options);
 }
