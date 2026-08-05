@@ -1,0 +1,130 @@
+---
+import { getAdminPosts } from "@/lib/services/admin-posts";
+import { ADMIN_SESSION_COOKIE, requireAdmin } from "@/lib/supabase/admin-auth";
+
+export const prerender = false;
+
+const accessToken = Astro.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+let adminProfile: Awaited<ReturnType<typeof requireAdmin>>;
+const status = Astro.url.searchParams.get("status");
+const savedSlug = Astro.url.searchParams.get("slug");
+
+try {
+	adminProfile = await requireAdmin(accessToken);
+} catch {
+	return Astro.redirect("/admin/login/");
+}
+
+const posts = await getAdminPosts(accessToken);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Admin</title>
+	</head>
+	<body class="bg-stone-100 text-stone-900">
+		<main class="mx-auto max-w-6xl px-6 py-10">
+			<section class="mb-8 flex items-center justify-between gap-4">
+				<div>
+					<p class="mb-2 text-sm uppercase tracking-[0.3em] text-stone-500">
+						Blog Admin
+					</p>
+					<h1 class="text-4xl font-semibold">文章管理</h1>
+					<p class="mt-2 text-stone-600">
+						当前登录账号：{adminProfile.email}
+					</p>
+				</div>
+				<div class="flex items-center gap-3">
+					<a
+						href="/admin/config/"
+						class="rounded-xl border border-stone-300 px-5 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+					>
+						站点配置
+					</a>
+					<a
+						href="/admin/new/"
+						class="rounded-xl bg-stone-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-stone-700"
+					>
+						新建文章
+					</a>
+					<form action="/admin/api/logout/" method="post">
+						<button
+							class="rounded-xl border border-stone-300 px-5 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+							type="submit"
+						>
+							退出
+						</button>
+					</form>
+				</div>
+			</section>
+
+			{
+				status === "saved" ? (
+					<div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
+						文章已保存：/{savedSlug}
+					</div>
+				) : status === "invalid" ? (
+					<div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+						标题或 slug 不合法，请检查后重试。
+					</div>
+				) : null
+			}
+
+			<section class="overflow-hidden rounded-3xl border border-stone-200 bg-white">
+				<div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-stone-200 px-6 py-4 text-sm font-medium text-stone-500">
+					<div>标题</div>
+					<div>分类</div>
+					<div>状态</div>
+					<div>操作</div>
+				</div>
+
+				{
+					posts.length === 0 ? (
+						<div class="px-6 py-10 text-sm text-stone-500">还没有文章。</div>
+					) : (
+						posts.map((post) => (
+							<div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 border-b border-stone-100 px-6 py-5 last:border-b-0">
+								<div>
+									<div class="font-medium">{post.title}</div>
+									<div class="mt-1 text-sm text-stone-500">/{post.slug}</div>
+								</div>
+								<div class="text-sm text-stone-600">
+									{post.category || "Uncategorized"}
+								</div>
+								<div class="text-sm">
+									<span
+										class:list={[
+											"rounded-full px-3 py-1",
+											post.published
+												? "bg-emerald-100 text-emerald-700"
+												: "bg-amber-100 text-amber-700",
+										]}
+									>
+										{post.published ? "已发布" : "草稿"}
+									</span>
+								</div>
+								<div class="flex items-center gap-3 text-sm">
+									<a class="text-stone-700 underline" href={`/admin/edit/${post.slug}/`}>
+										编辑
+									</a>
+									<a class="text-stone-700 underline" href={`/posts/${post.slug}/`} target="_blank">
+										查看
+									</a>
+									<form method="post" action="/admin/api/delete/">
+										<input type="hidden" name="slug" value={post.slug} />
+										<button class="text-red-600 underline" type="submit">
+											删除
+										</button>
+									</form>
+								</div>
+							</div>
+						))
+					)
+				}
+			</section>
+		</main>
+	</body>
+</html>

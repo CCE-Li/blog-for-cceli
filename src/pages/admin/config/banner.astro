@@ -1,0 +1,261 @@
+---
+import { siteConfig } from "@/config";
+import { getAdminSiteConfig } from "@/lib/services/admin-site-config";
+import { getRuntimeSiteConfig } from "@/lib/services/runtime-config";
+import { ADMIN_SESSION_COOKIE, requireAdmin } from "@/lib/supabase/admin-auth";
+
+export const prerender = false;
+
+const accessToken = Astro.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+
+try {
+	await requireAdmin(accessToken);
+} catch {
+	return Astro.redirect("/admin/login/");
+}
+
+const config = await getAdminSiteConfig("site", accessToken);
+const runtimeSiteConfig = await getRuntimeSiteConfig();
+const value = (config?.value ?? {}) as Record<string, unknown>;
+const banner = (value.banner ?? {}) as Record<string, unknown>;
+const runtimeBanner = runtimeSiteConfig.banner as Record<string, unknown>;
+const runtimeHomeText = (runtimeBanner.homeText ?? {}) as Record<
+	string,
+	unknown
+>;
+const status = Astro.url.searchParams.get("status");
+const uploadField = Astro.url.searchParams.get("field");
+const uploadedUrl = Astro.url.searchParams.get("url");
+const desktopImages = Array.isArray(
+	(runtimeBanner.src as Record<string, unknown>)?.desktop,
+)
+	? ((runtimeBanner.src as Record<string, unknown>).desktop as string[]).join(
+			"\n",
+		)
+	: ((siteConfig.banner.src as Record<string, string[]>)?.desktop ?? []).join(
+			"\n",
+		);
+const mobileImages = Array.isArray(
+	(runtimeBanner.src as Record<string, unknown>)?.mobile,
+)
+	? ((runtimeBanner.src as Record<string, unknown>).mobile as string[]).join(
+			"\n",
+		)
+	: ((siteConfig.banner.src as Record<string, string[]>)?.mobile ?? []).join(
+			"\n",
+		);
+const desktopImageList = desktopImages
+	.split("\n")
+	.map((item) => item.trim())
+	.filter(Boolean);
+const mobileImageList = mobileImages
+	.split("\n")
+	.map((item) => item.trim())
+	.filter(Boolean);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Banner Config</title>
+	</head>
+	<body class="bg-stone-100 text-stone-900">
+		<main class="mx-auto max-w-4xl px-6 py-10">
+			<div class="mb-8">
+				<a class="text-sm text-stone-500 underline" href="/admin/config/">返回配置中心</a>
+				<h1 class="mt-3 text-4xl font-semibold">首页 Banner</h1>
+			</div>
+
+			{
+				status === "uploaded" && uploadedUrl ? (
+					<div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
+						上传成功。URL 已自动回填到下方对应文本框。
+						如果你愿意，也可以手动复制这个地址：
+						<span class="mx-1 font-medium">{uploadField === "mobile" ? "移动端图片" : "桌面端图片"}</span>
+						<div class="mt-2 overflow-x-auto rounded-xl bg-white/70 px-3 py-2 font-mono text-xs">
+							{uploadedUrl}
+						</div>
+					</div>
+				) : status === "saved" ? (
+					<div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
+						Banner 配置已保存，前台刷新后会直接读取数据库中的最新内容。
+					</div>
+				) : status === "deleted" ? (
+					<div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+						Banner 图片已从配置中移除。
+					</div>
+				) : null
+			}
+
+			<div class="mb-6 grid gap-6 md:grid-cols-2">
+				<form method="post" action="/admin/api/config/upload-banner/" enctype="multipart/form-data" class="rounded-2xl border border-dashed border-stone-300 bg-white p-4">
+					<input type="hidden" name="field" value="desktop" />
+					<div class="mb-3 text-sm font-medium">上传桌面端 Banner 图</div>
+					<input class="mb-3 block w-full text-sm" name="image" type="file" accept="image/*" required />
+					<button class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-700" type="submit">
+						上传桌面图
+					</button>
+				</form>
+
+				<form method="post" action="/admin/api/config/upload-banner/" enctype="multipart/form-data" class="rounded-2xl border border-dashed border-stone-300 bg-white p-4">
+					<input type="hidden" name="field" value="mobile" />
+					<div class="mb-3 text-sm font-medium">上传移动端 Banner 图</div>
+					<input class="mb-3 block w-full text-sm" name="image" type="file" accept="image/*" required />
+					<button class="rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-700" type="submit">
+						上传移动图
+					</button>
+				</form>
+			</div>
+
+			<form method="post" action="/admin/api/config/banner/" class="space-y-6 rounded-3xl border border-stone-200 bg-white p-6">
+				<label class="inline-flex items-center gap-2 text-sm">
+					<input checked={Boolean(runtimeBanner.enable ?? siteConfig.banner.enable)} name="enable" type="checkbox" value="true" />
+					<span>启用 Banner</span>
+				</label>
+
+				<div class="grid gap-6 md:grid-cols-2">
+					<label class="block">
+						<span class="mb-2 block text-sm font-medium">桌面端图片</span>
+						<textarea class="min-h-[180px] w-full rounded-xl border border-stone-300 px-4 py-3 font-mono text-sm" name="desktopImages">{desktopImages}</textarea>
+					</label>
+					<label class="block">
+						<span class="mb-2 block text-sm font-medium">移动端图片</span>
+						<textarea class="min-h-[180px] w-full rounded-xl border border-stone-300 px-4 py-3 font-mono text-sm" name="mobileImages">{mobileImages}</textarea>
+					</label>
+				</div>
+
+				<div class="grid gap-6 md:grid-cols-2">
+					<section class="rounded-2xl border border-stone-200 bg-stone-50 p-4">
+						<div class="mb-3 text-sm font-medium text-stone-700">桌面端缩略图预览</div>
+						{
+							desktopImageList.length === 0 ? (
+								<div class="rounded-xl border border-dashed border-stone-300 px-4 py-8 text-center text-sm text-stone-500">
+									还没有桌面端 Banner 图片。
+								</div>
+							) : (
+								<div class="grid grid-cols-2 gap-3">
+									{desktopImageList.map((image, index) => (
+										<div class="overflow-hidden rounded-xl border border-stone-200 bg-white">
+											<img
+												alt={`Desktop banner ${index + 1}`}
+												class="aspect-[16/10] w-full object-cover"
+												src={image}
+												loading="lazy"
+												decoding="async"
+											/>
+											<div class="flex items-center justify-between gap-2 border-t border-stone-100 px-3 py-2">
+												<div class="truncate text-xs text-stone-500">
+													#{index + 1}
+												</div>
+												<form method="post" action="/admin/api/config/delete-banner/">
+													<input type="hidden" name="field" value="desktop" />
+													<input type="hidden" name="imageUrl" value={image} />
+													<button class="text-xs font-medium text-red-600 underline" type="submit">
+														删除
+													</button>
+												</form>
+											</div>
+										</div>
+									))}
+								</div>
+							)
+						}
+					</section>
+
+					<section class="rounded-2xl border border-stone-200 bg-stone-50 p-4">
+						<div class="mb-3 text-sm font-medium text-stone-700">移动端缩略图预览</div>
+						{
+							mobileImageList.length === 0 ? (
+								<div class="rounded-xl border border-dashed border-stone-300 px-4 py-8 text-center text-sm text-stone-500">
+									还没有移动端 Banner 图片。
+								</div>
+							) : (
+								<div class="grid grid-cols-2 gap-3">
+									{mobileImageList.map((image, index) => (
+										<div class="overflow-hidden rounded-xl border border-stone-200 bg-white">
+											<img
+												alt={`Mobile banner ${index + 1}`}
+												class="aspect-[9/16] w-full object-cover"
+												src={image}
+												loading="lazy"
+												decoding="async"
+											/>
+											<div class="flex items-center justify-between gap-2 border-t border-stone-100 px-3 py-2">
+												<div class="truncate text-xs text-stone-500">
+													#{index + 1}
+												</div>
+												<form method="post" action="/admin/api/config/delete-banner/">
+													<input type="hidden" name="field" value="mobile" />
+													<input type="hidden" name="imageUrl" value={image} />
+													<button class="text-xs font-medium text-red-600 underline" type="submit">
+														删除
+													</button>
+												</form>
+											</div>
+										</div>
+									))}
+								</div>
+							)
+						}
+					</section>
+				</div>
+
+				<div class="grid gap-6 md:grid-cols-2">
+					<label class="block">
+						<span class="mb-2 block text-sm font-medium">标题</span>
+						<input class="w-full rounded-xl border border-stone-300 px-4 py-3" name="homeTitle" value={String(runtimeHomeText.title ?? siteConfig.banner.homeText?.title ?? "")} />
+					</label>
+					<label class="block">
+						<span class="mb-2 block text-sm font-medium">副标题（每行一条）</span>
+						<textarea class="min-h-[120px] w-full rounded-xl border border-stone-300 px-4 py-3" name="homeSubtitle">{Array.isArray(runtimeHomeText.subtitle) ? (runtimeHomeText.subtitle as string[]).join("\n") : Array.isArray(siteConfig.banner.homeText?.subtitle) ? siteConfig.banner.homeText.subtitle.join("\n") : String(siteConfig.banner.homeText?.subtitle ?? "")}</textarea>
+					</label>
+				</div>
+
+				<div class="grid gap-6 md:grid-cols-3">
+					<label class="inline-flex items-center gap-2 text-sm">
+						<input checked={Boolean(runtimeHomeText.enable ?? siteConfig.banner.homeText?.enable)} name="homeTextEnable" type="checkbox" value="true" />
+						<span>显示首页文案</span>
+					</label>
+					<label class="inline-flex items-center gap-2 text-sm">
+						<input checked={Boolean((runtimeBanner.carousel as Record<string, unknown>)?.enable ?? siteConfig.banner.carousel.enable)} name="carouselEnable" type="checkbox" value="true" />
+						<span>启用轮播</span>
+					</label>
+					<label class="block">
+						<span class="mb-2 block text-sm font-medium">轮播间隔（秒）</span>
+						<input class="w-full rounded-xl border border-stone-300 px-4 py-3" name="carouselInterval" type="number" value={String((runtimeBanner.carousel as Record<string, unknown>)?.interval ?? siteConfig.banner.carousel.interval)} />
+					</label>
+				</div>
+
+				<button class="rounded-xl bg-stone-900 px-5 py-3 text-sm font-medium text-white transition hover:bg-stone-700" type="submit">
+					保存 Banner
+				</button>
+			</form>
+		</main>
+		{
+			status === "uploaded" && uploadedUrl && uploadField ? (
+				<script
+					is:inline
+					define:vars={{
+						uploadField,
+						uploadedUrl,
+					}}
+				>
+					const targetName =
+						uploadField === "mobile" ? "mobileImages" : "desktopImages";
+					const target = document.querySelector(`textarea[name="${targetName}"]`);
+					if (target instanceof HTMLTextAreaElement) {
+						const current = target.value
+							.split("\n")
+							.map((item) => item.trim())
+							.filter(Boolean);
+						if (!current.includes(uploadedUrl)) {
+							target.value = [...current, uploadedUrl].join("\n");
+						}
+					}
+				</script>
+			) : null
+		}
+	</body>
+</html>

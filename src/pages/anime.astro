@@ -1,4 +1,6 @@
 ---
+import fs from "node:fs/promises";
+import path from "node:path";
 import ImageWrapper from "../components/misc/ImageWrapper.astro";
 import { siteConfig } from "../config";
 import localAnimeList from "../data/anime";
@@ -10,21 +12,46 @@ import { fetchBilibiliPopularAnime, fetchBilibiliChineseAnime, fetchBilibiliUser
 // Bangumi API配置
 const BANGUMI_USER_ID = siteConfig.bangumi?.userId || "440430791"; // 用户ID
 const BANGUMI_API_BASE = "https://api.bgm.tv";
+const BANGUMI_CACHE_TTL_MS = 1000 * 60 * 10;
+const BANGUMI_REQUEST_TIMEOUT_MS = 5000;
+const BANGUMI_FILE_CACHE_TTL_MS = 1000 * 60 * 60 * 6;
+const BANGUMI_MAX_ITEMS_PER_STATUS = 40;
+const BANGUMI_CACHE_FILE = path.join(
+	process.cwd(),
+	".cache",
+	`anime-bangumi-${BANGUMI_USER_ID}.json`,
+);
 
 // 获取番剧数据模式(不需要更改，请在主配置src/config.ts中修改)
 const ANIME_MODE = siteConfig.anime?.mode || "bangumi";
 
-// 获取单个条目相关人员信息
-async function fetchSubjectPersons(subjectId: number) {
+type BangumiCollectionResponse = { data: any[] } | null;
+
+const bangumiCache = globalThis as typeof globalThis & {
+	__bangumiAnimeCache?: Map<
+		string,
+		{ expiresAt: number; value: BangumiCollectionResponse }
+	>;
+};
+
+if (!bangumiCache.__bangumiAnimeCache) {
+	bangumiCache.__bangumiAnimeCache = new Map();
+}
+
+async function fetchWithTimeout(input: string, init?: RequestInit) {
+	const controller = new AbortController();
+	const timeoutId = setTimeout(
+		() => controller.abort("Bangumi request timeout"),
+		BANGUMI_REQUEST_TIMEOUT_MS,
+	);
+
 	try {
-		const response = await fetch(
-			`${BANGUMI_API_BASE}/v0/subjects/${subjectId}/persons`,
-		);
-		const data = await response.json();
-		return Array.isArray(data) ? data : [];
-	} catch (error) {
-		console.error(`Error fetching subject ${subjectId} persons:`, error);
-		return [];
+		return await fetch(input, {
+			...init,
+			signal: controller.signal,
+		});
+	} finally {
+		clearTimeout(timeoutId);
 	}
 }
 
@@ -34,6 +61,12 @@ async function fetchBangumiCollection(
 	subjectType: number,
 	type: number,
 ) {
+	const cacheKey = `${userId}:${subjectType}:${type}`;
+	const cached = bangumiCache.__bangumiAnimeCache?.get(cacheKey);
+	if (cached && cached.expiresAt > Date.now()) {
+		return cached.value;
+	}
+
 	try {
 		let allData: any[] = [];
 		let offset = 0;
@@ -42,7 +75,7 @@ async function fetchBangumiCollection(
 
 		// 循环获取所有数据
 		while (hasMore) {
-			const response = await fetch(
+			const response = await fetchWithTimeout(
 				`${BANGUMI_API_BASE}/v0/users/${userId}/collections?subject_type=${subjectType}&type=${type}&limit=${limit}&offset=${offset}`,
 			);
 			if (!response.ok) {
@@ -59,13 +92,65 @@ async function fetchBangumiCollection(
 			} else {
 				offset += limit;
 			}
-			// 防止请求过于频繁
-			await new Promise((resolve) => setTimeout(resolve, 100));
+
+			if (allData.length >= BANGUMI_MAX_ITEMS_PER_STATUS) {
+				allData = allData.slice(0, BANGUMI_MAX_ITEMS_PER_STATUS);
+				hasMore = false;
+			}
 		}
-		return { data: allData };
+		const result = { data: allData };
+		bangumiCache.__bangumiAnimeCache?.set(cacheKey, {
+			expiresAt: Date.now() + BANGUMI_CACHE_TTL_MS,
+			value: result,
+		});
+		return result;
 	} catch (error) {
 		console.error("Error fetching Bangumi data:", error);
+		bangumiCache.__bangumiAnimeCache?.set(cacheKey, {
+			expiresAt: Date.now() + 30_000,
+			value: null,
+		});
 		return null;
+	}
+}
+
+async function ensureBangumiCacheDir() {
+	await fs.mkdir(path.dirname(BANGUMI_CACHE_FILE), { recursive: true });
+}
+
+async function readBangumiFileCache() {
+	try {
+		const raw = await fs.readFile(BANGUMI_CACHE_FILE, "utf-8");
+		const parsed = JSON.parse(raw) as {
+			timestamp: number;
+			animeList: any[];
+		};
+		if (!Array.isArray(parsed.animeList) || typeof parsed.timestamp !== "number") {
+			return null;
+		}
+		return parsed;
+	} catch {
+		return null;
+	}
+}
+
+async function writeBangumiFileCache(animeList: any[]) {
+	try {
+		await ensureBangumiCacheDir();
+		await fs.writeFile(
+			BANGUMI_CACHE_FILE,
+			JSON.stringify(
+				{
+					timestamp: Date.now(),
+					animeList,
+				},
+				null,
+				2,
+			),
+			"utf-8",
+		);
+	} catch (error) {
+		console.warn("Failed to write Bangumi file cache:", error);
 	}
 }
 
@@ -73,59 +158,108 @@ async function fetchBangumiCollection(
 async function processBangumiData(data: any, status: string) {
 	if (!data || !data.data) return [];
 
-	// 为每个条目获取详细信息
-	const detailedItems = await Promise.all(
-		data.data.map(async (item: any) => {
-			// 获取相关人员信息
-			const subjectPersons = await fetchSubjectPersons(item.subject_id);
-			// 获取年份信息
-			const year = item.subject?.date || "Unknown";
-			// 获取评分
-			const rating = item.rate ? Number.parseFloat(item.rate.toFixed(1)) : 0;
-			// 获取进度信息
-			const progress = item.ep_status || 0;
-			const totalEpisodes = item.subject?.eps || progress;
-			// 从相关人员中获取制作方信息
-			let studio = "Unknown";
-			if (Array.isArray(subjectPersons)) {
-				// 定义筛选优先级顺序
-				const priorities = ["动画制作", "製作", "制作"];
-				for (const relation of priorities) {
-					const match = subjectPersons.find(
-						(person) => person.relation === relation,
-					);
-					if (match?.name) {
-						studio = match.name;
-						break;
-					}
-				}
-			}
+	return data.data.map((item: any) => {
+		const year = item.subject?.date || "Unknown";
+		const rating = item.rate ? Number.parseFloat(item.rate.toFixed(1)) : 0;
+		const progress = item.ep_status || 0;
+		const totalEpisodes = item.subject?.eps || progress;
+		const infobox = Array.isArray(item.subject?.infobox)
+			? item.subject.infobox
+			: [];
+		const studioField = infobox.find((field: any) =>
+			["动画制作", "製作", "制作", "动画制作人", "Animation Production"].includes(
+				field?.key,
+			),
+		);
+		const studio =
+			(typeof studioField?.value === "string" && studioField.value) ||
+			(Array.isArray(studioField?.value)
+				? studioField.value
+						.map((entry: any) =>
+							typeof entry?.v === "string" ? entry.v : entry,
+						)
+						.filter(Boolean)
+						.join(", ")
+				: "") ||
+			"Unknown";
 
-			return {
-				title: item.subject?.name_cn || item.subject?.name || "Unknown Title",
-				status: status,
-				rating: rating,
-				cover: item.subject?.images?.medium || "/assets/anime/default.webp",
-				description: (
-					item.subject?.short_summary ||
-					item.subject?.name_cn ||
-					""
-				).trimStart(),
-				episodes: `${totalEpisodes} episodes`,
-				year: year,
-				genre: item.subject?.tags
-					? item.subject.tags.slice(0, 3).map((tag: any) => tag.name)
-					: ["Unknown"],
-				studio: studio,
-				link: `https://bgm.tv/subject/${item.subject.id}` || "#",
-				progress: progress,
-				totalEpisodes: totalEpisodes,
-				startDate: item.subject?.date || "",
-				endDate: item.subject?.date || "",
-			};
-		}),
-	);
-	return detailedItems;
+		return {
+			title: item.subject?.name_cn || item.subject?.name || "Unknown Title",
+			status: status,
+			rating: rating,
+			cover: item.subject?.images?.medium || "/assets/anime/default.webp",
+			description: (
+				item.subject?.short_summary ||
+				item.subject?.name_cn ||
+				""
+			).trimStart(),
+			episodes: `${totalEpisodes} episodes`,
+			year: year,
+			genre: item.subject?.tags
+				? item.subject.tags.slice(0, 3).map((tag: any) => tag.name)
+				: ["Unknown"],
+			studio,
+			link: `https://bgm.tv/subject/${item.subject.id}` || "#",
+			progress: progress,
+			totalEpisodes: totalEpisodes,
+			startDate: item.subject?.date || "",
+			endDate: item.subject?.date || "",
+		};
+	});
+}
+
+async function fetchBangumiAnimeList() {
+	const [watchingData, completedData] = await Promise.all([
+		fetchBangumiCollection(BANGUMI_USER_ID, 2, 3),
+		fetchBangumiCollection(BANGUMI_USER_ID, 2, 2),
+	]);
+
+	const watchingList = watchingData
+		? await processBangumiData(watchingData, "watching")
+		: [];
+	const completedList = completedData
+		? await processBangumiData(completedData, "completed")
+		: [];
+
+	return [...watchingList, ...completedList];
+}
+
+async function getBangumiAnimeListCached() {
+	const fileCache = await readBangumiFileCache();
+	const isFileCacheFresh =
+		fileCache &&
+		Date.now() - fileCache.timestamp < BANGUMI_FILE_CACHE_TTL_MS;
+
+	if (isFileCacheFresh) {
+		return fileCache.animeList;
+	}
+
+	if (fileCache?.animeList?.length) {
+		void fetchBangumiAnimeList()
+			.then(async (freshAnimeList) => {
+				if (freshAnimeList.length > 0) {
+					await writeBangumiFileCache(freshAnimeList);
+				}
+			})
+			.catch((error) => {
+				console.warn("Background Bangumi refresh failed:", error);
+			});
+
+		return fileCache.animeList;
+	}
+
+	const freshAnimeList = await fetchBangumiAnimeList();
+	if (freshAnimeList.length > 0) {
+		await writeBangumiFileCache(freshAnimeList);
+		return freshAnimeList;
+	}
+
+	if (fileCache?.animeList?.length) {
+		console.warn("Bangumi API unavailable, falling back to stale file cache");
+		return fileCache.animeList;
+	}
+
+	return [];
 }
 
 // 根据模式获取番剧列表
@@ -166,18 +300,7 @@ if (ANIME_MODE === "local") {
 	}
 } else {
 	// 使用Bangumi API（默认模式）
-	// 获取与处理在看列表（type=3）看过列表（type=2）
-	const watchingData = await fetchBangumiCollection(BANGUMI_USER_ID, 2, 3);
-	const completedData = await fetchBangumiCollection(BANGUMI_USER_ID, 2, 2);
-
-	const watchingList = watchingData
-		? await processBangumiData(watchingData, "watching")
-		: [];
-	const completedList = completedData
-		? await processBangumiData(completedData, "completed")
-		: [];
-
-	animeList = [...watchingList, ...completedList];
+	animeList = await getBangumiAnimeListCached();
 }
 
 // 获取状态的翻译文本和样式

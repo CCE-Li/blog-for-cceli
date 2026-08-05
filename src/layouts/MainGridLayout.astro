@@ -5,16 +5,13 @@ import Navbar from "@components/Navbar.astro";
 import SideBar from "@components/widget/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import { Icon } from "astro-icon/components";
+import { getRuntimeSiteConfig } from "@/lib/services/runtime-config";
 import FullscreenWallpaper from "../components/misc/FullscreenWallpaper.astro";
 import IconifyLoader from "../components/misc/IconifyLoader.astro";
 import ImageWrapper from "../components/misc/ImageWrapper.astro";
 import TypewriterText from "../components/TypewriterText.astro";
 import TOC from "../components/widget/TOC.astro";
-import {
-	fullscreenWallpaperConfig,
-	sidebarLayoutConfig,
-	siteConfig,
-} from "../config";
+import { fullscreenWallpaperConfig, sidebarLayoutConfig } from "../config";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_EXTEND,
@@ -32,6 +29,8 @@ interface Props {
 	postSlug?: string;
 	headings?: MarkdownHeading[];
 }
+
+const siteConfig = await getRuntimeSiteConfig();
 
 // 类型守卫函数
 const isBannerSrcObject = (
@@ -229,6 +228,9 @@ const transparentClass = shouldEnableTransparency
                                     class:list={["block lg:hidden object-cover h-full w-full transition-transform duration-500 ease-out"]}
                                     src={Array.isArray(bannerImages.mobile) ? bannerImages.mobile[index] : (typeof bannerImages.mobile === 'string' ? bannerImages.mobile : '')} 
                                     position={siteConfig.banner.position}
+                                    loading={index === 0 ? "eager" : "lazy"}
+                                    decoding={index === 0 ? "sync" : "async"}
+                                    fetchpriority={index === 0 ? "high" : "low"}
                                 />
                             )}
                             <!-- Desktop: use desktop-specific images -->
@@ -238,6 +240,9 @@ const transparentClass = shouldEnableTransparency
                                     class:list={["hidden lg:block object-cover h-full w-full transition-transform duration-500 ease-out"]}
                                     src={Array.isArray(bannerImages.desktop) ? bannerImages.desktop[index] : (typeof bannerImages.desktop === 'string' ? bannerImages.desktop : '')} 
                                     position={siteConfig.banner.position}
+                                    loading={index === 0 ? "eager" : "lazy"}
+                                    decoding={index === 0 ? "sync" : "async"}
+                                    fetchpriority={index === 0 ? "high" : "low"}
                                 />
                             )}
                         </li>
@@ -254,6 +259,9 @@ const transparentClass = shouldEnableTransparency
                     class:list={["block lg:hidden object-cover h-full w-full transition duration-700 opacity-100"]}
                     src={(Array.isArray(bannerImages.mobile) ? bannerImages.mobile[0] : (typeof bannerImages.mobile === 'string' ? bannerImages.mobile : '')) || (Array.isArray(bannerImages.desktop) ? bannerImages.desktop[0] : (typeof bannerImages.desktop === 'string' ? bannerImages.desktop : '')) || ''} 
                     position={siteConfig.banner.position}
+                    loading="eager"
+                    decoding="sync"
+                    fetchpriority="high"
                 />
                 <!-- Desktop: use desktop-specific image -->
                 <ImageWrapper 
@@ -262,6 +270,9 @@ const transparentClass = shouldEnableTransparency
                     class:list={["hidden lg:block object-cover h-full transition duration-700 opacity-100"]}
                     src={(Array.isArray(bannerImages.desktop) ? bannerImages.desktop[0] : (typeof bannerImages.desktop === 'string' ? bannerImages.desktop : '')) || (Array.isArray(bannerImages.mobile) ? bannerImages.mobile[0] : (typeof bannerImages.mobile === 'string' ? bannerImages.mobile : '')) || ''} 
                     position={siteConfig.banner.position}
+                    loading="eager"
+                    decoding="sync"
+                    fetchpriority="high"
                 />
             </div>
     )}

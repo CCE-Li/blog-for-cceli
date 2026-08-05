@@ -197,6 +197,11 @@ export type AnnouncementConfig = {
 
 export type MusicPlayerConfig = {
 	enable: boolean; // 是否启用音乐播放器功能
+	mode?: "local" | "meting";
+	meting_api?: string;
+	id?: string;
+	server?: string;
+	type?: string;
 };
 
 export type FooterConfig = {

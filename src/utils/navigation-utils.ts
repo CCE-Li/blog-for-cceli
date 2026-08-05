@@ -3,6 +3,31 @@
  * 提供统一的页面导航功能，支持 Swup 无刷新跳转
  */
 
+function normalizeInternalNavigationUrl(targetUrl: string): string {
+	if (!targetUrl) return targetUrl;
+	if (
+		targetUrl.startsWith("http://") ||
+		targetUrl.startsWith("https://") ||
+		targetUrl.startsWith("//") ||
+		targetUrl.startsWith("#")
+	) {
+		return targetUrl;
+	}
+
+	const [pathnameWithMaybeBase, hashPart = ""] = targetUrl.split("#");
+	const [pathname, searchPart = ""] = pathnameWithMaybeBase.split("?");
+	if (!pathname || pathname === "/") {
+		return targetUrl === "/" ? "/" : targetUrl;
+	}
+
+	const hasFileExtension = /\/[^/]+\.[a-zA-Z0-9]+$/.test(pathname);
+	const normalizedPathname =
+		!hasFileExtension && !pathname.endsWith("/") ? `${pathname}/` : pathname;
+	const search = searchPart ? `?${searchPart}` : "";
+	const hash = hashPart ? `#${hashPart}` : "";
+	return `${normalizedPathname}${search}${hash}`;
+}
+
 /**
  * 导航到指定页面
  * @param url 目标页面URL
@@ -20,6 +45,8 @@ export function navigateToPage(
 		console.warn("navigateToPage: Invalid URL provided");
 		return;
 	}
+
+	url = normalizeInternalNavigationUrl(url);
 
 	// 如果是外部链接，直接跳转
 	if (
@@ -126,6 +153,8 @@ export function preloadPage(url: string): void {
 		return;
 	}
 
+	url = normalizeInternalNavigationUrl(url);
+
 	// 如果 Swup 可用，使用其预加载功能
 	if (isSwupReady() && (window as any).swup.preload) {
 		try {
@@ -134,6 +163,24 @@ export function preloadPage(url: string): void {
 			console.warn("Failed to preload page:", error);
 		}
 	}
+}
+
+export function preloadPages(urls: string[]): void {
+	if (!Array.isArray(urls) || urls.length === 0) {
+		return;
+	}
+
+	const uniqueUrls = Array.from(
+		new Set(
+			urls
+				.filter((item) => typeof item === "string" && item.length > 0)
+				.map((item) => normalizeInternalNavigationUrl(item)),
+		),
+	);
+
+	uniqueUrls.forEach((item, index) => {
+		window.setTimeout(() => preloadPage(item), index * 150);
+	});
 }
 
 /**

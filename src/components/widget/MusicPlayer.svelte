@@ -11,8 +11,8 @@ import { musicPlayerConfig } from "../../config";
 import Key from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 
-// 音乐播放器模式，可选 "local" 或 "meting"，从本地配置中获取或使用默认值 "meting"
-let mode = musicPlayerConfig.mode ?? "meting";
+// 音乐播放器模式，可选 "local" 或 "meting"，默认优先使用本地播放列表，避免首屏依赖外部 API
+let mode = musicPlayerConfig.mode ?? "local";
 // Meting API 地址，从配置中获取或使用默认地址(bilibili.uno(由哔哩哔哩松坂有希公益管理)),服务器在海外,部分音乐平台可能不支持并且速度可能慢,也可以自建Meting API
 let meting_api =
 	musicPlayerConfig.meting_api ??
@@ -423,6 +423,8 @@ onDestroy(() => {
             <div class="cover-container relative w-12 h-12 rounded-full overflow-hidden">
                 <img src={getAssetPath(currentSong.cover)} alt="封面"
                      class="w-full h-full object-cover transition-transform duration-300"
+                     loading="lazy"
+                     decoding="async"
                      class:spinning={isPlaying && !isLoading}
                      class:animate-pulse={isLoading} />
                 <div class="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
@@ -461,6 +463,8 @@ onDestroy(() => {
             <div class="cover-container relative w-16 h-16 rounded-full overflow-hidden flex-shrink-0">
                 <img src={getAssetPath(currentSong.cover)} alt="封面"
                      class="w-full h-full object-cover transition-transform duration-300"
+                     loading="lazy"
+                     decoding="async"
                      class:spinning={isPlaying && !isLoading}
                      class:animate-pulse={isLoading} />
             </div>
@@ -622,7 +626,7 @@ onDestroy(() => {
                         </div>
                         <!-- 歌单列表内封面仍为圆角矩形 -->
                         <div class="w-10 h-10 rounded-lg overflow-hidden bg-[var(--btn-regular-bg)] flex-shrink-0">
-                            <img src={getAssetPath(song.cover)} alt={song.title} class="w-full h-full object-cover" />
+                            <img src={getAssetPath(song.cover)} alt={song.title} class="w-full h-full object-cover" loading="lazy" decoding="async" />
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="font-medium truncate" class:text-[var(--primary)]={index === currentIndex} class:text-90={index !== currentIndex}>

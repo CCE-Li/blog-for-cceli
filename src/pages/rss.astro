@@ -1,18 +1,17 @@
----
+﻿---
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPosts } from "@utils/content-utils";
+import { getPostListItems } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 
-const posts = (await getSortedPosts()).filter((post) => !post.data.encrypted);
-const recentPosts = posts.slice(0, 6);
+const recentPosts = (await getPostListItems()).slice(0, 6);
 ---
 
 <MainGridLayout title={i18n(I18nKey.rss)} description={i18n(I18nKey.rssDescription)}>
     <div class="onload-animation">
-        <!-- RSS 标题和介绍 -->
+        <!-- RSS 鏍囬鍜屼粙缁?-->
         <div class="card-base rounded-[var(--radius-large)] p-8 mb-6">
             <div class="text-center">
                 <div class="inline-flex items-center justify-center w-16 h-16 bg-[var(--primary)] rounded-2xl mb-4">
@@ -25,7 +24,7 @@ const recentPosts = posts.slice(0, 6);
             </div>
         </div>
 
-        <!-- RSS 链接复制区域 -->
+        <!-- RSS 閾炬帴澶嶅埗鍖哄煙 -->
         <div class="card-base rounded-[var(--radius-large)] p-6 mb-6">
             <div class="flex items-center justify-between flex-wrap gap-4">
                 <div class="flex items-center">
@@ -52,7 +51,7 @@ const recentPosts = posts.slice(0, 6);
             </div>
         </div>
 
-        <!-- 最新文章预览 -->
+        <!-- 鏈€鏂版枃绔犻瑙?-->
         <div class="card-base rounded-[var(--radius-large)] p-6 mb-6">
             <h2 class="text-xl font-bold text-90 mb-4 flex items-center">
                 <Icon name="material-symbols:article" class="mr-2 text-[var(--primary)]" />
@@ -62,18 +61,18 @@ const recentPosts = posts.slice(0, 6);
                 {recentPosts.map((post) => (
                     <article class="bg-[var(--card-bg)] rounded-xl p-4 border border-[var(--line-divider)] hover:border-[var(--primary)] transition-all duration-300">
                         <h3 class="text-lg font-semibold text-90 mb-2 hover:text-[var(--primary)] transition-colors">
-                            <a href={`/posts/${post.slug}/`} class="hover:underline">
-                                {post.data.title}
+                            <a href={post.url} class="hover:underline">
+                                {post.title}
                             </a>
                         </h3>
-                        {post.data.description && (
+                        {post.description && (
                             <p class="text-75 mb-3 line-clamp-2">
-                                {post.data.description}
+                                {post.description}
                             </p>
                         )}
                         <div class="flex items-center gap-4 text-sm text-60">
-                            <time datetime={post.data.published.toISOString()} class="text-75">
-                                {formatDateToYYYYMMDD(post.data.published)}
+                            <time datetime={post.published.toISOString()} class="text-75">
+                                {formatDateToYYYYMMDD(post.published)}
                             </time>
                         </div>
                     </article>
@@ -81,7 +80,7 @@ const recentPosts = posts.slice(0, 6);
             </div>
         </div>
 
-        <!-- RSS 说明 -->
+        <!-- RSS 璇存槑 -->
         <div class="card-base rounded-[var(--radius-large)] p-6">
             <h2 class="text-xl font-bold text-90 mb-4 flex items-center">
                 <Icon name="material-symbols:help-outline" class="mr-2 text-[var(--primary)]" />
@@ -122,7 +121,7 @@ const recentPosts = posts.slice(0, 6);
                             this.style.backgroundColor = '';
                         }, 2000);
                     } catch (err) {
-                        console.error('复制失败:', err);
+                        console.error('澶嶅埗澶辫触:', err);
                         const originalText = this.textContent || i18n.RSS.copyLink;
                         this.textContent = i18n.RSS.copyFailed;
                         setTimeout(() => {

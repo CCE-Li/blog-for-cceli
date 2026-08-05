@@ -6,7 +6,10 @@ import "@fontsource/roboto/700.css";
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import MusicPlayer from "@components/widget/MusicPlayer.svelte";
 import Pio from "@components/widget/Pio.svelte"; // 使用 Svelte 版本的 Pio 组件
-import { profileConfig, siteConfig } from "@/config";
+import {
+	getRuntimeProfileConfig,
+	getRuntimeSiteConfig,
+} from "@/lib/services/runtime-config";
 import { widgetConfigs } from "../config";
 import { umamiConfig } from "../config.ts";
 import {
@@ -38,6 +41,8 @@ interface Props {
 
 let { title, banner, description, lang, setOGTypeArticle, postSlug } =
 	Astro.props;
+const siteConfig = await getRuntimeSiteConfig();
+const profileConfig = await getRuntimeProfileConfig();
 
 // apply a class to the body element to decide the height of the banner, only used for initial page load
 // Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
@@ -133,8 +138,12 @@ const umamiScripts = umamiConfig.scripts || ""; // 获取Umami scripts配置
 	  data-overlayscrollbars-initialize
 >
 	<head>
-		<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-KRX3XGVH');</script>
-		<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "tjr3vkhj8i");</script>
+		{import.meta.env.PROD && (
+			<>
+				<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-KRX3XGVH');</script>
+				<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "tjr3vkhj8i");</script>
+			</>
+		)}
 
 		<title>{pageTitle}</title>
 
@@ -232,7 +241,9 @@ const umamiScripts = umamiConfig.scripts || ""; // 获取Umami scripts配置
 	<body class="  " class:list={[{"lg:is-home": isHomePage, "enable-banner": enableBanner, "zen-maru-gothic-enabled": siteConfig.font.zenMaruGothic.enable, "hanalei-enabled": siteConfig.font.hanalei.enable}]}
 		  data-overlayscrollbars-initialize
 	>
-		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KRX3XGVH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+		{import.meta.env.PROD && (
+			<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KRX3XGVH" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+		)}
 		
 		<!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->
 		{shouldShowTopHighlight && <div class="top-gradient-highlight"></div>}
@@ -661,6 +672,7 @@ import {
 	// SizeObserverPlugin,
 	// ClickScrollPlugin
 } from 'overlayscrollbars';
+import { preloadPages } from "../utils/navigation-utils";
 import {getHue, getStoredTheme, setHue, setTheme} from "../utils/setting-utils";
 import {pathsEqual, url} from "../utils/url-utils";
 import {
@@ -716,6 +728,97 @@ function disableAnimation() {
 */
 
 const bannerEnabled = !!document.getElementById('banner-wrapper')
+
+function scheduleNonCriticalTask(callback: () => void, timeout = 300) {
+	if ('requestIdleCallback' in window) {
+		(window as typeof window & {
+			requestIdleCallback: (cb: () => void, options?: { timeout: number }) => void;
+		}).requestIdleCallback(callback, { timeout });
+		return;
+	}
+
+	window.setTimeout(callback, 0);
+}
+
+function whenStylesReady(callback: () => void) {
+	const stylesheets = Array.from(document.styleSheets);
+	const pendingStylesheets = stylesheets.filter((sheet) => {
+		const ownerNode = sheet.ownerNode;
+		return ownerNode instanceof HTMLLinkElement && ownerNode.rel === 'stylesheet' && !ownerNode.sheet;
+	});
+
+	if (pendingStylesheets.length === 0) {
+		scheduleNonCriticalTask(callback);
+		return;
+	}
+
+	let remaining = pendingStylesheets.length;
+	const done = () => {
+		remaining -= 1;
+		if (remaining <= 0) {
+			scheduleNonCriticalTask(callback);
+		}
+	};
+
+	pendingStylesheets.forEach((sheet) => {
+		const ownerNode = sheet.ownerNode;
+		if (!(ownerNode instanceof HTMLLinkElement)) {
+			done();
+			return;
+		}
+
+		ownerNode.addEventListener('load', done, { once: true });
+		ownerNode.addEventListener('error', done, { once: true });
+	});
+
+	window.setTimeout(() => {
+		if (remaining > 0) {
+			remaining = 1;
+			done();
+		}
+	}, 1200);
+}
+
+function collectInternalLinksForPreload(limit = 12) {
+	const anchors = Array.from(document.querySelectorAll('a[href]'));
+	const currentPath = window.location.pathname;
+	const urls = anchors
+		.map((anchor) => anchor.getAttribute('href') || '')
+		.filter((href) => {
+			if (!href) return false;
+			if (
+				href.startsWith('http://') ||
+				href.startsWith('https://') ||
+				href.startsWith('//') ||
+				href.startsWith('#') ||
+				href.startsWith('mailto:') ||
+				href.startsWith('tel:')
+			) {
+				return false;
+			}
+			return true;
+		})
+		.filter((href) => {
+			const normalized = href.split('#')[0];
+			return normalized && !pathsEqual(normalized, currentPath);
+		});
+
+	return Array.from(new Set(urls)).slice(0, limit);
+}
+
+let hasWarmedInternalPages = false;
+
+function warmInternalPages() {
+	if (hasWarmedInternalPages) return;
+	hasWarmedInternalPages = true;
+
+	const urls = collectInternalLinksForPreload();
+	if (urls.length === 0) return;
+
+	scheduleNonCriticalTask(() => {
+		preloadPages(urls);
+	}, 1200);
+}
 
 function setClickOutsideToClose(panel: string, ignores: string[]) {
 	document.addEventListener("click", event => {
@@ -1160,6 +1263,8 @@ const setup = () => {
 				console.log('Layout: 触发 mizuki:page:loaded 事件，路径:', window.location.pathname);
 			}
 		}, 300);
+
+		warmInternalPages();
 	});
 	window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
 		setTimeout(() => {
@@ -1247,12 +1352,18 @@ window.onresize = () => {
 }
 
 // 页面加载完成后初始化banner和轮播图
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', () => {
+const bootLayoutEnhancements = () => {
+	whenStylesReady(() => {
 		showBanner();
+		initCustomScrollbar();
+		warmInternalPages();
 	});
+};
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', bootLayoutEnhancements, { once: true });
 } else {
-	showBanner();
+	bootLayoutEnhancements();
 }
 
 </script>

@@ -12,6 +12,26 @@ function joinUrl(...parts: string[]): string {
 	return joined.replace(/\/+/g, "/");
 }
 
+function normalizeInternalPath(path: string): string {
+	if (!path) return "/";
+	if (path === "/") return "/";
+
+	const [pathnameWithMaybeBase, hashPart = ""] = path.split("#");
+	const [pathname, searchPart = ""] = pathnameWithMaybeBase.split("?");
+
+	if (!pathname) {
+		return path;
+	}
+
+	const hasFileExtension = /\/[^/]+\.[a-zA-Z0-9]+$/.test(pathname);
+	const normalizedPathname =
+		!hasFileExtension && !pathname.endsWith("/") ? `${pathname}/` : pathname;
+
+	const search = searchPart ? `?${searchPart}` : "";
+	const hash = hashPart ? `#${hashPart}` : "";
+	return `${normalizedPathname}${search}${hash}`;
+}
+
 export function getPostUrlBySlug(slug: string): string {
 	return url(`/posts/${slug}/`);
 }
@@ -40,5 +60,5 @@ export function getDir(path: string): string {
 }
 
 export function url(path: string) {
-	return joinUrl("", import.meta.env.BASE_URL, path);
+	return joinUrl("", import.meta.env.BASE_URL, normalizeInternalPath(path));
 }

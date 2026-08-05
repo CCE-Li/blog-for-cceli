@@ -1,6 +1,9 @@
 ---
 import { Icon } from "astro-icon/components";
-import { navBarConfig, siteConfig } from "../config";
+import {
+	getRuntimeNavBarConfig,
+	getRuntimeSiteConfig,
+} from "@/lib/services/runtime-config";
 import { LinkPresets } from "../constants/link-presets";
 import { LinkPreset, type NavBarLink } from "../types/config";
 import { url } from "../utils/url-utils";
@@ -12,6 +15,8 @@ import DropdownMenu from "./widget/DropdownMenu.astro";
 import NavMenuPanel from "./widget/NavMenuPanel.astro";
 
 const className = Astro.props.class;
+const siteConfig = await getRuntimeSiteConfig();
+const navBarConfig = await getRuntimeNavBarConfig();
 
 // 获取导航栏透明模式配置
 const navbarTransparentMode =
