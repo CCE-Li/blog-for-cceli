@@ -1,7 +1,7 @@
 import type { ProfileConfig } from "../types/config";
 
 export const profileConfig: ProfileConfig = {
-	avatar: "assets/images/hand.png", // 鐩稿浜?/src 鐩綍銆傚鏋滀互 '/' 寮€澶达紝鍒欑浉瀵逛簬 /public 鐩綍
+	avatar: "assets/images/hand.png", // 相对于 /src 目录。如果以 '/' 开头，则相对于 /public 目录
 	name: "Matsuzaka Yuki",
 	bio: "The world is big, you have to go and see",
 	links: [

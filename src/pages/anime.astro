@@ -8,10 +8,13 @@ import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import { fetchBilibiliPopularAnime, fetchBilibiliChineseAnime, fetchBilibiliUserAnimeList } from "../utils/bilibili-api";
+import { ProxyAgent } from "undici";
 
 // Bangumi API配置
 const BANGUMI_USER_ID = siteConfig.bangumi?.userId || "440430791"; // 用户ID
 const BANGUMI_API_BASE = "https://api.bgm.tv";
+const BANGUMI_ACCESS_TOKEN = import.meta.env.BANGUMI_ACCESS_TOKEN || ""; // Bangumi Access Token（从环境变量读取，勿硬编码）
+const BANGUMI_USER_AGENT = "cce-li-blog/1.0 (https://github.com/CCE-Li/blog-for-cceli)"; // Bangumi API 要求必须携带 User-Agent
 const BANGUMI_CACHE_TTL_MS = 1000 * 60 * 10;
 const BANGUMI_REQUEST_TIMEOUT_MS = 5000;
 const BANGUMI_FILE_CACHE_TTL_MS = 1000 * 60 * 60 * 6;
@@ -21,6 +24,17 @@ const BANGUMI_CACHE_FILE = path.join(
 	".cache",
 	`anime-bangumi-${BANGUMI_USER_ID}.json`,
 );
+
+// 代理配置：本地开发直连 Bangumi 超时，可设置 HTTPS_PROXY/HTTP_PROXY 走代理（如 Clash 127.0.0.1:7890）
+const BANGUMI_PROXY_URL =
+	import.meta.env.HTTPS_PROXY ||
+	import.meta.env.HTTP_PROXY ||
+	process.env.HTTPS_PROXY ||
+	process.env.HTTP_PROXY ||
+	"";
+const bangumiDispatcher = BANGUMI_PROXY_URL
+	? new ProxyAgent(BANGUMI_PROXY_URL)
+	: undefined;
 
 // 获取番剧数据模式(不需要更改，请在主配置src/config.ts中修改)
 const ANIME_MODE = siteConfig.anime?.mode || "bangumi";
@@ -46,10 +60,14 @@ async function fetchWithTimeout(input: string, init?: RequestInit) {
 	);
 
 	try {
-		return await fetch(input, {
+		const fetchOptions: RequestInit & { dispatcher?: unknown } = {
 			...init,
 			signal: controller.signal,
-		});
+		};
+		if (bangumiDispatcher) {
+			fetchOptions.dispatcher = bangumiDispatcher;
+		}
+		return await fetch(input, fetchOptions);
 	} finally {
 		clearTimeout(timeoutId);
 	}
@@ -75,9 +93,16 @@ async function fetchBangumiCollection(
 
 		// 循环获取所有数据
 		while (hasMore) {
+			const headers: Record<string, string> = {
+				"User-Agent": BANGUMI_USER_AGENT,
+			};
+			if (BANGUMI_ACCESS_TOKEN) {
+				headers.Authorization = `Bearer ${BANGUMI_ACCESS_TOKEN}`;
+			}
 			const response = await fetchWithTimeout(
 				`${BANGUMI_API_BASE}/v0/users/${userId}/collections?subject_type=${subjectType}&type=${type}&limit=${limit}&offset=${offset}`,
-			);
+				{ headers },
+				);
 			if (!response.ok) {
 				throw new Error(`Bangumi API error: ${response.status}`);
 			}
@@ -209,9 +234,10 @@ async function processBangumiData(data: any, status: string) {
 }
 
 async function fetchBangumiAnimeList() {
-	const [watchingData, completedData] = await Promise.all([
-		fetchBangumiCollection(BANGUMI_USER_ID, 2, 3),
-		fetchBangumiCollection(BANGUMI_USER_ID, 2, 2),
+	const [watchingData, completedData, plannedData] = await Promise.all([
+		fetchBangumiCollection(BANGUMI_USER_ID, 2, 3), // 在看
+		fetchBangumiCollection(BANGUMI_USER_ID, 2, 2), // 看过
+		fetchBangumiCollection(BANGUMI_USER_ID, 2, 1), // 想看
 	]);
 
 	const watchingList = watchingData
@@ -220,8 +246,11 @@ async function fetchBangumiAnimeList() {
 	const completedList = completedData
 		? await processBangumiData(completedData, "completed")
 		: [];
+	const plannedList = plannedData
+		? await processBangumiData(plannedData, "planned")
+		: [];
 
-	return [...watchingList, ...completedList];
+	return [...watchingList, ...completedList, ...plannedList];
 }
 
 async function getBangumiAnimeListCached() {
@@ -341,6 +370,7 @@ const stats = {
 	total: animeList.length,
 	watching: animeList.filter((anime) => anime.status === "watching").length,
 	completed: animeList.filter((anime) => anime.status === "completed").length,
+	planned: animeList.filter((anime) => anime.status === "planned").length,
 	avgRating: (() => {
 		const ratedAnime = animeList.filter((anime) => anime.rating > 0);
 		if (ratedAnime.length === 0) return "0.0";
@@ -363,7 +393,7 @@ const stats = {
         </div>
         
         <!-- 统计卡片 -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
           <div class="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-lg p-4">
             <div class="flex items-center gap-3">
               <div class="text-2xl">📊</div>
@@ -388,6 +418,15 @@ const stats = {
               <div>
                 <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">{stats.completed}</div>
                 <div class="text-sm text-purple-600/70 dark:text-purple-400/70">{i18n(I18nKey.animeCompleted)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/20 rounded-lg p-4">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">⏰</div>
+              <div>
+                <div class="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.planned}</div>
+                <div class="text-sm text-amber-600/70 dark:text-amber-400/70">{i18n(I18nKey.animeStatusPlanned)}</div>
               </div>
             </div>
           </div>
@@ -489,7 +528,7 @@ const stats = {
                         <span class="text-black/70 dark:text-white/70 truncate ml-2">{anime.studio}</span>
                       </div>
                       <div class="flex flex-wrap gap-1 mt-2">
-                        {anime.genre.map(g => (
+                        {anime.genre.map((g: string) => (
                           <span class="px-1.5 py-0.5 bg-[var(--btn-regular-bg)] text-black/70 dark:text-white/70 rounded text-xs">{g}</span>
                         ))}
                       </div>

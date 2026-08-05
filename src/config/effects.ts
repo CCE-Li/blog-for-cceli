@@ -1,53 +1,53 @@
 import type { PioConfig, SakuraConfig } from "../types/config";
 
 export const sakuraConfig: SakuraConfig = {
-	enable: true, // 榛樿鍏抽棴妯辫姳鐗规晥
-	sakuraNum: 8, // 妯辫姳鏁伴噺
-	limitTimes: -1, // 妯辫姳瓒婄晫闄愬埗娆℃暟锛?1涓烘棤闄愬惊鐜?
+	enable: true, // 默认关闭樱花特效
+	sakuraNum: 8, // 樱花数量
+	limitTimes: -1, // 樱花越界限制次数，-1为无限循环
 	size: {
-		min: 0.5, // 妯辫姳鏈€灏忓昂瀵稿€嶆暟
-		max: 1.1, // 妯辫姳鏈€澶у昂瀵稿€嶆暟
+		min: 0.5, // 樱花最小尺寸倍数
+		max: 1.1, // 樱花最大尺寸倍数
 	},
 	opacity: {
-		min: 0.3, // 妯辫姳鏈€灏忎笉閫忔槑搴?
-		max: 0.7, // 妯辫姳鏈€澶т笉閫忔槑搴?
+		min: 0.3, // 樱花最小不透明度
+		max: 0.7, // 樱花最大不透明度
 	},
 	speed: {
 		horizontal: {
-			min: -0.9, // 姘村钩绉诲姩閫熷害鏈€灏忓€?
-			max: -1.3, // 姘村钩绉诲姩閫熷害鏈€澶у€?
+			min: -0.9, // 水平移动速度最小值
+			max: -1.3, // 水平移动速度最大值
 		},
 		vertical: {
-			min: 0.7, // 鍨傜洿绉诲姩閫熷害鏈€灏忓€?
-			max: 1.0, // 鍨傜洿绉诲姩閫熷害鏈€澶у€?
+			min: 0.7, // 垂直移动速度最小值
+			max: 1.0, // 垂直移动速度最大值
 		},
-		rotation: 0.004, // 鏃嬭浆閫熷害
-		fadeSpeed: 0.03, // 娑堝け閫熷害锛屼笉搴斿ぇ浜庢渶灏忎笉閫忔槑搴?
+		rotation: 0.004, // 旋转速度
+		fadeSpeed: 0.03, // 消失速度，不应大于最小不透明度
 	},
-	zIndex: 100, // 灞傜骇锛岀‘淇濇ū鑺卞湪鍚堥€傜殑灞傜骇鏄剧ず
+	zIndex: 100, // 层级，确保樱花在合适的层级显示
 };
 
-// TODO: 閰嶇疆骞虫辰鍞湅鏉垮
-// Pio 鐪嬫澘濞橀厤缃?
+// TODO: 配置平泽唯看板娘
+// Pio 看板娘配置
 export const pioConfig: PioConfig = {
-	enable: true, // 鍚敤鐪嬫澘濞?
-	models: ["/pio/models/pio/model.json"], // 榛樿妯″瀷璺緞
-	position: "left", // 榛樿浣嶇疆鍦ㄥ彸渚?
-	width: 280, // 榛樿瀹藉害
-	height: 250, // 榛樿楂樺害
-	mode: "draggable", // 榛樿涓哄彲鎷栨嫿妯″紡
-	hiddenOnMobile: true, // 榛樿鍦ㄧЩ鍔ㄨ澶囦笂闅愯棌
+	enable: true, // 启用看板娘
+	models: ["/pio/models/pio/model.json"], // 默认模型路径
+	position: "left", // 默认位置在右侧
+	width: 280, // 默认宽度
+	height: 250, // 默认高度
+	mode: "draggable", // 默认为可拖拽模式
+	hiddenOnMobile: true, // 默认在移动设备上隐藏
 	dialog: {
-		welcome: "Welcome to cce-li's blog!", // 娆㈣繋璇?
+		welcome: "Welcome to cce-li's blog!", // 欢迎词
 		touch: [
 			"What are you doing?",
 			"Stop touching me!",
 			"HENTAI!",
 			"Don't bully me like that!",
-		], // 瑙︽懜鎻愮ず
-		home: "Click here to go back to homepage!", // 棣栭〉鎻愮ず
-		skin: ["Want to see my new outfit?", "The new outfit looks great~"], // 鎹㈣鎻愮ず
-		close: "QWQ See you next time~", // 鍏抽棴鎻愮ず
-		link: "https://github.com/CCE-Li/blog-for-cceli", // 鍏充簬閾炬帴
+		], // 触摸提示
+		home: "Click here to go back to homepage!", // 首页提示
+		skin: ["Want to see my new outfit?", "The new outfit looks great~"], // 换装提示
+		close: "QWQ See you next time~", // 关闭提示
+		link: "https://github.com/CCE-Li/blog-for-cceli", // 关于链接
 	},
 };

@@ -1,6 +1,7 @@
 import type { SiteConfig } from "../types/config";
 
-const SITE_LANG = "zh_CN";
+// 定义站点语言
+const SITE_LANG = "zh_CN"; // 语言代码，例如：'en', 'zh_CN', 'ja' 等。
 
 export const siteConfig: SiteConfig = {
 	title: "cce-li",
@@ -9,27 +10,27 @@ export const siteConfig: SiteConfig = {
 	lang: SITE_LANG,
 
 	themeColor: {
-		hue: 305, // 涓婚鑹茬殑榛樿鑹茬浉锛岃寖鍥翠粠 0 鍒?360銆備緥濡傦細绾㈣壊锛?锛岄潚鑹诧細200锛岃摑缁胯壊锛?50锛岀矇鑹诧細345
-		fixed: false, // 瀵硅闂€呴殣钘忎富棰樿壊閫夋嫨鍣?
+		hue: 305, // 主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345
+		fixed: false, // 对访问者隐藏主题色选择器
 	},
 
 	bangumi: {
-		userId: "cceli", // 鍦ㄦ澶勮缃綘鐨凚angumi鐢ㄦ埛ID锛屽彲浠ヨ缃负 "sai" 娴嬭瘯
+		userId: "cceli", // 在此处设置你的Bangumi用户ID，可以设置为 "sai" 测试
 	},
 
 	anime: {
-		mode: "bangumi", // 鐣墽椤甸潰妯″紡锛?bangumi" 浣跨敤Bangumi API锛?bilibili" 浣跨敤B绔橝PI锛?local" 浣跨敤鏈湴閰嶇疆
+		mode: "bangumi", // 番剧页面模式："bangumi" 使用Bangumi API，"bilibili" 使用B站API，"local" 使用本地配置
 		bilibili: {
-			userId: "440430791", // B绔欑敤鎴稩D锛岄渶瑕佹浛鎹负瀹為檯鐨勭敤鎴稩D
-			apiKey: "", // B绔橝PI瀵嗛挜锛堝鏋滈渶瑕侊級
-			useUserFollow: true, // 鏄惁浣跨敤鐢ㄦ埛杩界暘鏁版嵁锛宖alse鍒欎娇鐢ㄧ儹闂ㄦ暟鎹?
+			userId: "440430791", // B站用户ID，需要替换为实际的用户ID
+			apiKey: "", // B站API密钥（如果需要）
+			useUserFollow: true, // 是否使用用户追番数据，false则使用热门数据
 		},
 	},
 
 	banner: {
-		enable: true, // 鏄惁鍚姩Banner澹佺焊妯″紡
+		enable: true, // 是否启动Banner壁纸模式
 
-		// 鏀寔鍗曞紶鍥剧墖鎴栧浘鐗囨暟缁勶紝褰撴暟缁勯暱搴?> 1 鏃惰嚜鍔ㄥ惎鐢ㄨ疆鎾?
+		// 支持单张图片或图片数组，当数组长度 > 1 时自动启用轮播
 		src: {
 			desktop: [
 				"/assets/desktop-banner/d1.webp",
@@ -40,7 +41,7 @@ export const siteConfig: SiteConfig = {
 				"/assets/desktop-banner/d6.webp",
 				"/assets/desktop-banner/d7.webp",
 				"/assets/desktop-banner/d8.webp",
-			], // 妗岄潰妯箙鍥剧墖
+			], // 桌面横幅图片
 			mobile: [
 				"/assets/mobile-banner/m1.webp",
 				"/assets/mobile-banner/m2.webp",
@@ -50,29 +51,29 @@ export const siteConfig: SiteConfig = {
 				"/assets/mobile-banner/m6.webp",
 				"/assets/mobile-banner/m7.webp",
 				"/assets/mobile-banner/m8.webp",
-			], // 绉诲姩妯箙鍥剧墖
-		}, // 浣跨敤鏈湴妯箙鍥剧墖
+			], // 移动横幅图片
+		}, // 使用本地横幅图片
 
-		position: "center", // 绛夊悓浜?object-position锛屼粎鏀寔 'top', 'center', 'bottom'銆傞粯璁や负 'center'
+		position: "center", // 等同于 object-position，仅支持 'top', 'center', 'bottom'。默认为 'center'
 
 		carousel: {
-			enable: true, // 涓?true 鏃讹細涓哄寮犲浘鐗囧惎鐢ㄨ疆鎾€備负 false 鏃讹細浠庢暟缁勪腑闅忔満鏄剧ず涓€寮犲浘鐗?
+			enable: true, // 为 true 时：为多张图片启用轮播。为 false 时：从数组中随机显示一张图片
 
-			interval: 5, // 杞挱闂撮殧鏃堕棿锛堢锛?
+			interval: 5, // 轮播间隔时间（秒）
 		},
 
-		// PicFlow API鏀寔(鏅鸿兘鍥剧墖API)
+		// PicFlow API支持(智能图片API)
 		imageApi: {
-			enable: false, // 鍚敤鍥剧墖API
-			url: "http://domain.com/api_v2.php?format=text&count=4", // API鍦板潃锛岃繑鍥炴瘡琛屼竴涓浘鐗囬摼鎺ョ殑鏂囨湰
+			enable: false, // 启用图片API
+			url: "http://domain.com/api_v2.php?format=text&count=4", // API地址，返回每行一个图片链接的文本
 		},
-		// 杩欓噷闇€瑕佷娇鐢≒icFlow API鐨凾ext杩斿洖绫诲瀷,鎵€浠ユ垜浠渶瑕乫ormat=text鍙傛暟
-		// 椤圭洰鍦板潃:https://github.com/matsuzaka-yuki/PicFlow-API
-		// 璇疯嚜琛屾惌寤篈PI
+		// 这里需要使用PicFlow API的Text返回类型,所以我们需要format=text参数
+		// 项目地址:https://github.com/matsuzaka-yuki/PicFlow-API
+		// 请自行搭建API
 
 		homeText: {
-			enable: true, // 鍦ㄤ富椤垫樉绀鸿嚜瀹氫箟鏂囨湰
-			title: "K-ON!!!", // 涓婚〉妯箙涓绘爣棰?
+			enable: true, // 在主页显示自定义文本
+			title: "K-ON!!!", // 主页横幅主标题
 
 			subtitle: [
 				"A Showcase Demo Site",
@@ -81,47 +82,47 @@ export const siteConfig: SiteConfig = {
 				"Carousel Spot: Core Advantages",
 			],
 			typewriter: {
-				enable: true, // 鍚敤鍓爣棰樻墦瀛楁満鏁堟灉
+				enable: true, // 启用副标题打字机效果
 
-				speed: 100, // 鎵撳瓧閫熷害锛堟绉掞級
-				deleteSpeed: 50, // 鍒犻櫎閫熷害锛堟绉掞級
-				pauseTime: 2000, // 瀹屽叏鏄剧ず鍚庣殑鏆傚仠鏃堕棿锛堟绉掞級
+				speed: 100, // 打字速度（毫秒）
+				deleteSpeed: 50, // 删除速度（毫秒）
+				pauseTime: 2000, // 完全显示后的暂停时间（毫秒）
 			},
 		},
 
 		credit: {
-			enable: false, // 鏄剧ず妯箙鍥剧墖鏉ユ簮鏂囨湰
+			enable: false, // 显示横幅图片来源文本
 
-			text: "Describe", // 瑕佹樉绀虹殑鏉ユ簮鏂囨湰
-			url: "", // 锛堝彲閫夛級鍘熷鑹烘湳鍝佹垨鑹烘湳瀹堕〉闈㈢殑 URL 閾炬帴
+			text: "Describe", // 要显示的来源文本
+			url: "", // （可选）原始艺术品或艺术家页面的 URL 链接
 		},
 
 		navbar: {
-			transparentMode: "semifull", // 瀵艰埅鏍忛€忔槑妯″紡锛?semi" 鍗婇€忔槑鍔犲渾瑙掞紝"full" 瀹屽叏閫忔槑锛?semifull" 鍔ㄦ€侀€忔槑
+			transparentMode: "semifull", // 导航栏透明模式："semi" 半透明加圆角，"full" 完全透明，"semifull" 动态透明
 		},
 	},
 	toc: {
-		enable: true, // 鍚敤鐩綍鍔熻兘
-		depth: 3, // 鐩綍娣卞害锛?-6锛? 琛ㄧず鍙樉绀?h1 鏍囬锛? 琛ㄧず鏄剧ず h1 鍜?h2 鏍囬锛屼緷姝ょ被鎺?
+		enable: true, // 启用目录功能
+		depth: 3, // 目录深度，1-6，1 表示只显示 h1 标题，2 表示显示 h1 和 h2 标题，依此类推
 	},
-	generateOgImages: false, // 鍚敤鐢熸垚OpenGraph鍥剧墖鍔熻兘,娉ㄦ剰寮€鍚悗瑕佹覆鏌撳緢闀挎椂闂达紝涓嶅缓璁湰鍦拌皟璇曠殑鏃跺€欏紑鍚?
+	generateOgImages: false, // 启用生成OpenGraph图片功能,注意开启后要渲染很长时间，不建议本地调试的时候开启
 	favicon: [
-		// 鐣欑┖浠ヤ娇鐢ㄩ粯璁?favicon
+		// 留空以使用默认 favicon
 		// {
-		//   src: '/favicon/icon.png',    // 鍥炬爣鏂囦欢璺緞
-		//   theme: 'light',              // 鍙€夛紝鎸囧畾涓婚 'light' | 'dark'
-		//   sizes: '32x32',              // 鍙€夛紝鍥炬爣澶у皬
+		//   src: '/favicon/icon.png',    // 图标文件路径
+		//   theme: 'light',              // 可选，指定主题 'light' | 'dark'
+		//   sizes: '32x32',              // 可选，图标大小
 		// }
 	],
 
-	// 瀛椾綋閰嶇疆
+	// 字体配置
 	font: {
 		zenMaruGothic: {
-			enable: true, // 鍚敤鍏ㄥ眬鍦嗕綋閫傚悎鏃ヨ鍜岃嫳璇紝瀵逛腑鏂囬€傞厤涓€鑸?
+			enable: true, // 启用全局圆体适合日语和英语，对中文适配一般
 		},
 		hanalei: {
-			enable: true, // 鍚敤 Hanalei 瀛椾綋浣滀负鍏ㄥ眬瀛椾綋锛岄€傚悎涓枃鍘讳娇鐢?
+			enable: true, // 启用 Hanalei 字体作为全局字体，适合中文去使用
 		},
 	},
-	showLastModified: true, // 鎺у埗鈥滀笂娆＄紪杈戔€濆崱鐗囨樉绀虹殑寮€鍏?
+	showLastModified: true, // 控制“上次编辑”卡片显示的开关
 };

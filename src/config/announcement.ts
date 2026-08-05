@@ -1,13 +1,13 @@
 import type { AnnouncementConfig } from "../types/config";
 
 export const announcementConfig: AnnouncementConfig = {
-	title: "Announcement", // 鍏憡鏍囬
-	content: "Welcome to my blog! This is a sample announcement.", // 鍏憡鍐呭
-	closable: true, // 鍏佽鐢ㄦ埛鍏抽棴鍏憡
+	title: "Announcement", // 公告标题
+	content: "Welcome to my blog! This is a sample announcement.", // 公告内容
+	closable: true, // 允许用户关闭公告
 	link: {
-		enable: true, // 鍚敤閾炬帴
-		text: "Learn More", // 閾炬帴鏂囨湰
-		url: "/about/", // 閾炬帴 URL
-		external: false, // 鍐呴儴閾炬帴
+		enable: true, // 启用链接
+		text: "Learn More", // 链接文本
+		url: "/about/", // 链接 URL
+		external: false, // 内部链接
 	},
 };

@@ -5,7 +5,7 @@ export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,
 		LinkPreset.Archive,
-		// 鏀寔鑷畾涔夊鑸爮閾炬帴,骞朵笖鏀寔澶氱骇鑿滃崟,3.1鐗堟湰鏂板姞
+		// 支持自定义导航栏链接,并且支持多级菜单,3.1版本新加
 		{
 			name: "Links",
 			url: "/links/",

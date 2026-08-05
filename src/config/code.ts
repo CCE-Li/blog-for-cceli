@@ -1,7 +1,7 @@
 import type { ExpressiveCodeConfig } from "../types/config";
 
 export const expressiveCodeConfig: ExpressiveCodeConfig = {
-	// 娉ㄦ剰锛氭煇浜涙牱寮忥紙濡傝儗鏅鑹诧級宸茶瑕嗙洊锛岃鍙傞槄 astro.config.mjs 鏂囦欢銆?
-	// 璇烽€夋嫨娣辫壊涓婚锛屽洜涓烘鍗氬涓婚鐩墠浠呮敮鎸佹繁鑹茶儗鏅?
+	// 注意：某些样式（如背景颜色）已被覆盖，请参阅 astro.config.mjs 文件。
+	// 请选择深色主题，因为此博客主题目前仅支持深色背景
 	theme: "github-dark",
 };
