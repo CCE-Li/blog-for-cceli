@@ -1,18 +1,11 @@
-﻿---
+---
 import ArchivePanel from "@components/ArchivePanel.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getPostListItems } from "../utils/content-utils";
+import { getArchiveList } from "../utils/content-utils";
 
-const sortedPostsList = (await getPostListItems()).map((post) => ({
-	slug: post.slug,
-	title: post.title,
-	url: post.url,
-	published: post.published.toISOString(),
-	tags: post.tags,
-	category: post.category,
-}));
+const sortedPostsList = await getArchiveList();
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)}>

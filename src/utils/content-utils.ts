@@ -1,4 +1,5 @@
 export {
+	getArchiveList,
 	getCategoryList,
 	getPostBySlug,
 	getPostListItems,
@@ -8,6 +9,7 @@ export {
 	getTagList,
 } from "@/lib/services/posts";
 export type {
+	ArchivePost,
 	Category,
 	PostDetail,
 	PostForList,

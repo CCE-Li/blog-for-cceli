@@ -81,6 +81,15 @@ export type PostForList = {
 	data: MarkdownPostEntry["data"];
 };
 
+export type ArchivePost = {
+	slug: string;
+	title: string;
+	url?: string;
+	published: string;
+	tags: string[];
+	category: string | null;
+};
+
 export type Tag = {
 	name: string;
 	count: number;
