@@ -1,6 +1,12 @@
 ---
 import { getPostUrlBySlug } from "@utils/url-utils";
+import type { Page } from "astro";
+import type { PostListItem } from "@/types/posts";
 import PostCard from "./PostCard.astro";
+
+interface Props {
+    page: Page<PostListItem>;
+}
 
 const { page } = Astro.props;
 
@@ -8,7 +14,7 @@ let delay = 0;
 const interval = 50;
 ---
 <div class="transition flex flex-col rounded-[var(--radius-large)] bg-[var(--card-bg)] py-1 md:py-0 md:bg-transparent md:gap-4 mb-4">
-    {page.data.map((post) => (
+    {page.data.map((post, index) => (
         <PostCard
                 post={post}
                 title={post.title}
@@ -21,6 +27,7 @@ const interval = 50;
                 description={post.description}
                 draft={post.draft}
                 pinned={post.pinned}
+                coverPriority={index === 0}
                 class:list="onload-animation"
                 style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
         ></PostCard>

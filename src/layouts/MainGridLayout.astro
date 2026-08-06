@@ -19,6 +19,7 @@ import {
 } from "../constants/constants";
 import { widgetManager } from "../utils/widget-manager";
 import Layout from "./Layout.astro";
+import { url } from "../utils/url-utils";
 
 interface Props {
 	title?: string;
@@ -168,9 +169,37 @@ const shouldEnableTransparency =
 const transparentClass = shouldEnableTransparency
 	? "wallpaper-transparent"
 	: "";
+
+// 解析 banner 首屏图片的 preload URL（桌面/移动端分开），供 <head> 预加载以加快 LCP
+type BannerSrcValue =
+	| string
+	| string[]
+	| { desktop?: string | string[]; mobile?: string | string[] };
+const resolveBannerUrl = (src: BannerSrcValue): string => {
+	let candidate: string | undefined;
+	if (Array.isArray(src)) {
+		candidate = src[0];
+	} else if (typeof src === "string") {
+		candidate = src;
+	} else {
+		candidate =
+			(Array.isArray(src.desktop) ? src.desktop[0] : src.desktop) ||
+			(Array.isArray(src.mobile) ? src.mobile[0] : src.mobile);
+	}
+	if (!candidate || candidate.trim() === "") return "";
+	return candidate.startsWith("/") ? url(candidate) : candidate;
+};
+const bannerPreload = {
+	desktop: siteConfig.banner.enable ? resolveBannerUrl(bannerImages.desktop) : "",
+	mobile: siteConfig.banner.enable ? resolveBannerUrl(bannerImages.mobile) : "",
+};
 ---
 
 <Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug}>
+<Fragment slot="head">
+	{bannerPreload.desktop && <link rel="preload" as="image" href={bannerPreload.desktop} fetchpriority="high" media="(min-width: 1024px)" />}
+	{bannerPreload.mobile && <link rel="preload" as="image" href={bannerPreload.mobile} fetchpriority="high" media="(max-width: 1023.98px)" />}
+</Fragment>
 
 
 

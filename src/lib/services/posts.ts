@@ -2,7 +2,10 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryUrl, getPostUrlBySlug } from "@utils/url-utils";
 import { contentSource } from "@/config/content";
-import { markdownEntryToPostListItem } from "@/lib/services/post-adapters";
+import {
+	markdownEntryToPostListItem,
+	type MarkdownPostListItemOptions,
+} from "@/lib/services/post-adapters";
 import {
 	getMarkdownPostBySlug,
 	getMarkdownPosts,
@@ -18,6 +21,7 @@ import {
 import type {
 	ArchivePost,
 	Category,
+	HomePageResult,
 	MarkdownPostEntry,
 	PostDetail,
 	PostForList,
@@ -43,7 +47,44 @@ export async function getPostListItems(): Promise<PostListItem[]> {
 	}
 
 	const posts = await getSortedMarkdownPosts();
-	return Promise.all(posts.map(markdownEntryToPostListItem));
+	return Promise.all(posts.map((entry) => markdownEntryToPostListItem(entry)));
+}
+
+/**
+ * 首页/分页列表专用（方案 A + B）：
+ * - 方案 A：先取排序后的全量列表，仅对「当前页」的文章做转换，
+ *   传入 options.precise 时仅对当前页文章 entry.render() 获取精确统计。
+ * - 方案 B：默认基于 entry.body 近似估算，不触发全量 markdown 渲染。
+ */
+export async function getHomePagePosts(
+	page: number,
+	pageSize: number,
+	options?: MarkdownPostListItemOptions,
+): Promise<HomePageResult> {
+	const start = (page - 1) * pageSize;
+
+	if (contentSource.useDatabase) {
+		const posts = await getSupabasePostListItems();
+		const total = posts.length;
+		return {
+			posts: posts.slice(start, start + pageSize),
+			total,
+			lastPage: Math.max(1, Math.ceil(total / pageSize)),
+		};
+	}
+
+	const sorted = await getRawSortedMarkdownPosts();
+	const total = sorted.length;
+	const pageEntries = sorted.slice(start, start + pageSize);
+	const posts = await Promise.all(
+		pageEntries.map((entry) => markdownEntryToPostListItem(entry, options)),
+	);
+
+	return {
+		posts,
+		total,
+		lastPage: Math.max(1, Math.ceil(total / pageSize)),
+	};
 }
 
 /**

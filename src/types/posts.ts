@@ -90,6 +90,12 @@ export type ArchivePost = {
 	category: string | null;
 };
 
+export type HomePageResult = {
+	posts: PostListItem[];
+	total: number;
+	lastPage: number;
+};
+
 export type Tag = {
 	name: string;
 	count: number;

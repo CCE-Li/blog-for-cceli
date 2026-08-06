@@ -3,32 +3,34 @@ import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getPostListItems } from "../utils/content-utils";
+import { getHomePagePosts } from "../utils/content-utils";
 
 export const prerender = false;
 
 const pageParam = Astro.params.page;
 const currentPage = pageParam ? Number.parseInt(pageParam, 10) : 1;
 const safeCurrentPage = Number.isFinite(currentPage) && currentPage > 0 ? currentPage : 1;
-const allBlogPosts = await getPostListItems();
-const lastPage = Math.max(1, Math.ceil(allBlogPosts.length / PAGE_SIZE));
+const { posts, total, lastPage } = await getHomePagePosts(safeCurrentPage, PAGE_SIZE);
 
 if (safeCurrentPage > lastPage) {
 	return Astro.redirect("/404/");
 }
 
 const start = (safeCurrentPage - 1) * PAGE_SIZE;
-const end = start + PAGE_SIZE;
 const page = {
 	currentPage: safeCurrentPage,
-	data: allBlogPosts.slice(start, end),
+	start,
+	end: start + posts.length,
+	data: posts,
 	lastPage,
 	size: PAGE_SIZE,
-	total: allBlogPosts.length,
+	total,
 	url: {
 		current: safeCurrentPage === 1 ? "/" : `/${safeCurrentPage}/`,
 		next: safeCurrentPage < lastPage ? `/${safeCurrentPage + 1}/` : undefined,
 		prev: safeCurrentPage > 2 ? `/${safeCurrentPage - 1}/` : safeCurrentPage === 2 ? "/" : undefined,
+		first: "/",
+		last: lastPage === 1 ? "/" : `/${lastPage}/`,
 	},
 };
 

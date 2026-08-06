@@ -1,6 +1,7 @@
 export {
 	getArchiveList,
 	getCategoryList,
+	getHomePagePosts,
 	getPostBySlug,
 	getPostListItems,
 	getRawSortedPosts,
@@ -11,6 +12,7 @@ export {
 export type {
 	ArchivePost,
 	Category,
+	HomePageResult,
 	PostDetail,
 	PostForList,
 	PostListItem,

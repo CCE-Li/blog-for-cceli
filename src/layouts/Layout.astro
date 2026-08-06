@@ -140,8 +140,65 @@ const umamiScripts = umamiConfig.scripts || ""; // 获取Umami scripts配置
 	<head>
 		{import.meta.env.PROD && (
 			<>
-				<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-KRX3XGVH');</script>
-				<script type="text/javascript">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "tjr3vkhj8i");</script>
+				<!-- GTM/Clarity 仅在用户交互后延迟加载，避免阻塞首屏渲染与网络竞争（借鉴 blog.mysqil.com 策略） -->
+				<script is:inline>
+					// @ts-nocheck
+					(function () {
+						var GTM_ID = "GTM-KRX3XGVH";
+						var CLARITY_ENABLE = true;
+						var CLARITY_ID = "tjr3vkhj8i";
+						// 防重复注入（兼容 Astro view transitions SPA 导航）
+						if (window.__analyticsLoaded) return;
+						window.__analyticsLoaded = true;
+
+						function loadAnalytics() {
+							if (window.__analyticsInjected) return;
+							window.__analyticsInjected = true;
+
+							// Google Tag Manager
+							(function (w, d, s, l, i) {
+								w[l] = w[l] || [];
+								w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+								var f = d.getElementsByTagName(s)[0],
+									j = d.createElement(s),
+									dl = l != "dataLayer" ? "&l=" + l : "";
+								j.async = true;
+								j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+								f.parentNode.insertBefore(j, f);
+							})(window, document, "script", "dataLayer", GTM_ID);
+
+							// Microsoft Clarity（启用时注入）
+							if (CLARITY_ENABLE && CLARITY_ID) {
+								(function (c, l, a, r, i, t, y) {
+									c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+									t = l.createElement(r); t.async = 1;
+									t.src = "https://www.clarity.ms/tag/" + i;
+									y = l.getElementsByTagName(r)[0];
+									y.parentNode.insertBefore(t, y);
+								})(window, document, "clarity", "script", CLARITY_ID);
+							}
+						}
+
+						var events = ["scroll", "mousemove", "keydown", "touchstart", "click"];
+						var loaded = false;
+						function onInteraction() {
+							if (loaded) return;
+							loaded = true;
+							events.forEach(function (event) {
+								window.removeEventListener(event, onInteraction);
+							});
+							loadAnalytics();
+						}
+						events.forEach(function (event) {
+							window.addEventListener(event, onInteraction, { once: true, passive: true });
+						});
+
+						// 兜底：10 秒内无交互则在空闲时加载，保证统计数据不丢失
+						setTimeout(function () {
+							if (!loaded) loadAnalytics();
+						}, 10000);
+					})();
+				</script>
 			</>
 		)}
 

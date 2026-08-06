@@ -23,6 +23,7 @@ interface Props {
 	description: string;
 	draft: boolean;
 	pinned?: boolean;
+	coverPriority?: boolean;
 	style: string;
 }
 const {
@@ -37,6 +38,7 @@ const {
 	image,
 	description,
 	pinned,
+	coverPriority,
 	style,
 } = Astro.props;
 const className = Astro.props.class;
@@ -105,7 +107,10 @@ const imageBasePath = entry
             </Icon>
         </div>
         <ImageWrapper src={image} basePath={imageBasePath} alt="Cover Image of the Post"
-                  class="w-full h-full">
+                  class="w-full h-full"
+                  loading={coverPriority ? "eager" : "lazy"}
+                  decoding={coverPriority ? "sync" : "async"}
+                  fetchpriority={coverPriority ? "high" : undefined}>
         </ImageWrapper>
     </a>}
 
