@@ -13,7 +13,7 @@ import { ProxyAgent } from "undici";
 // Bangumi API配置
 const BANGUMI_USER_ID = siteConfig.bangumi?.userId || "440430791"; // 用户ID
 const BANGUMI_API_BASE = "https://api.bgm.tv";
-const BANGUMI_ACCESS_TOKEN = import.meta.env.BANGUMI_ACCESS_TOKEN || ""; // Bangumi Access Token（从环境变量读取，勿硬编码）
+const BANGUMI_ACCESS_TOKEN = import.meta.env.BANGUMI_ACCESS_TOKEN || process.env.BANGUMI_ACCESS_TOKEN || ""; // Bangumi Access Token（从环境变量读取，勿硬编码）
 const BANGUMI_USER_AGENT = "cce-li-blog/1.0 (https://github.com/CCE-Li/blog-for-cceli)"; // Bangumi API 要求必须携带 User-Agent
 const BANGUMI_CACHE_TTL_MS = 1000 * 60 * 10;
 const BANGUMI_REQUEST_TIMEOUT_MS = 5000;

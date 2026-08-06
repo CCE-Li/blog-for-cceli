@@ -2,6 +2,7 @@
 import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
 import vercel from "@astrojs/vercel";
+import node from "@astrojs/node";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import swup from "@swup/astro";
@@ -27,10 +28,16 @@ import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 
+// DEPLOY_TARGET 决定构建目标：
+//   "vercel"（默认，无环境变量时）→ Vercel adapter，用于 mizuki.mysqil.com 的 Vercel 部署
+//   "nginx"  → @astrojs/node standalone，用于 cceli.icu 的 nginx 反代 + node 进程部署
+const DEPLOY_TARGET = process.env.DEPLOY_TARGET ?? "vercel";
+const isNginxDeploy = DEPLOY_TARGET === "nginx";
+
 export default defineConfig({
-	adapter: vercel(),
+	adapter: isNginxDeploy ? node({ mode: "standalone" }) : vercel(),
 	output: "server",
-	site: "https://mizuki.mysqil.com/",
+	site: isNginxDeploy ? "https://cceli.icu/" : "https://mizuki.mysqil.com/",
 	base: "/",
 	trailingSlash: "always",
 	integrations: [
